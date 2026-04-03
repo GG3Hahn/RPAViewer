@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<resource xmlns="http://www.wxwidgets.org/wxxrc" version="2.5.3.0">
+  <object class="wxFrame" name="MainFrame">
+    <size>1024,768</size>
+    <style>wxDEFAULT_FRAME_STYLE|wxTAB_TRAVERSAL</style>
+    <title>Ren&apos;Py Archive Viewer</title>
+    <centered>1</centered>
+    <aui_managed>0</aui_managed>
+    <object class="wxMenuBar" name="MenuBar">
+      <object class="wxMenu" name="m_file">
+        <label>File</label>
+        <object class="wxMenuItem" name="mi_open">
+          <label>Open...</label>
+          <accel></accel>
+          <help></help>
+        </object>
+        <object class="wxMenuItem" name="mi_export">
+          <label>Export all...</label>
+          <accel></accel>
+          <help></help>
+        </object>
+        <object class="wxMenuItem" name="mi_close">
+          <label>Close</label>
+          <accel></accel>
+          <help></help>
+        </object>
+      </object>
+    </object>
+    <object class="wxSplitterWindow" name="m_splitter2">
+      <style>wxSP_3D</style>
+      <sashpos>384</sashpos>
+      <gravity>0</gravity>
+      <minsize>200</minsize>
+      <orientation>vertical</orientation>
+      <object class="wxPanel" name="ArcTreePanel">
+        <style>wxTAB_TRAVERSAL</style>
+        <object class="wxGridSizer" name="_gSizer1">
+          <rows>0</rows>
+          <cols>0</cols>
+          <vgap>0</vgap>
+          <hgap>0</hgap>
+          <object class="sizeritem">
+            <flag>wxALL|wxEXPAND</flag>
+            <border>5</border>
+            <option>0</option>
+            <object class="wxTreeCtrl" name="ArcTreeCtrl">
+              <style>wxTR_DEFAULT_STYLE</style>
+            </object>
+          </object>
+        </object>
+      </object>
+      <object class="wxPanel" name="ContentPanel">
+        <style>wxTAB_TRAVERSAL</style>
+        <object class="wxGridSizer" name="_gSizer3">
+          <rows>0</rows>
+          <cols>0</cols>
+          <vgap>0</vgap>
+          <hgap>0</hgap>
+        </object>
+      </object>
+    </object>
+  </object>
+</resource>
