@@ -25,6 +25,14 @@ jobs:
       - name: Install PyInstaller
         run: pip install PyInstaller
 
+      - name: Install UPX
+        # Install only, PyInstaller will utilize UPX if it finds it
+        if: runner.os == 'Windows'
+        uses: crazy-max/ghaction-upx@v4
+        with:
+          install-only: true
+        continue-on-error: true
+
       - name: Create application bundle
         run: pyinstaller main.spec
 
