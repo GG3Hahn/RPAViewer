@@ -179,9 +179,15 @@ class MyApp(wx.App):
         self.try_clean_up()
         self.content_panel.DestroyChildren()
 
-        if any(map(lambda mime_cat: mime_match[mime_cat](mime), [ "audio", "image", "video" ])):
+        if any(mime_match[mime_category](mime) for mime_category in [ "audio", "image", "video" ]):
             is_image = bool(mime_match["image"](mime))
-            mediactrl = wx.media.MediaCtrl(self.content_panel)
+            mediactrl: wx.media.MediaCtrl = None
+            try:
+                mediactrl = wx.media.MediaCtrl(self.content_panel)
+            except Exception as e:
+                self._set_display_content_error(f"Failed to initialize media player: {type(e).__name__}!")
+                return
+
             self.content_sizer.Add(mediactrl, flag=wx.EXPAND)
             self.content_sizer.Layout()
             if not is_image: mediactrl.ShowPlayerControls()
@@ -223,11 +229,7 @@ class MyApp(wx.App):
         elif mime_match["text"](mime):
             self._set_display_content_text(arcpath=path)
         else:
-            print(f"Couldn't match file type of {path}: {ext} {mime}")
-            text = wx.StaticText(self.content_panel)
-            self.content_sizer.Add(text, flag=wx.ALIGN_CENTER)
-            text.SetLabel(f"Unable to display {path}")
-            pass
+            self._set_display_content_error(f"Couldn't match file type of {path}: {ext} {mime}")
 
     def _set_display_content_text(self, arcpath=None, hostpath=None, text=None, syntax_highlighting=None) -> wx.stc.StyledTextCtrl:
         if sum(x is not None for x in [arcpath, hostpath, text]) != 1:
@@ -251,6 +253,11 @@ class MyApp(wx.App):
         else: raise ValueError("This should never happen")
         textctrl.SetReadOnly(True)
         return textctrl
+
+    def _set_display_content_error(self, msg: str):
+        text = wx.StaticText(self.content_panel)
+        self.content_sizer.Add(text, flag=wx.ALIGN_CENTER)
+        text.SetLabel(msg)
 
 
 class RPAWrapper:
