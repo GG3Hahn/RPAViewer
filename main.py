@@ -1,6 +1,7 @@
 import io
 import os
 import re
+import sys
 import tempfile
 import mimetypes
 from contextlib import contextmanager
@@ -23,6 +24,18 @@ mime_match = { k: re.compile(f"^{k}\\/").match for k in [ "audio", "image", "vid
 # archive extension wildcard for FileDialog
 rpa_wildcard = ";".join("*" + ext for ext in rpa.archive_handlers.exts.keys())
 
+def resource_path(relative_path):
+    """Return absolute path to resource, works for dev and PyInstaller one-file."""
+    if getattr(sys, 'frozen', False):
+        # running in a PyInstaller bundle
+        base_path = sys._MEIPASS
+    else:
+        # running in normal (dev) mode
+        base_path = os.path.abspath(".")
+
+    return os.path.join(base_path, relative_path)
+
+
 class MyApp(wx.App):
     @override
     def OnInit(self):
@@ -31,7 +44,7 @@ class MyApp(wx.App):
         
         self.cleanup: function = None # Used to remove temporary files of previously displayed content
 
-        self.res = xrc.XmlResource("rpaviewer.xrc")
+        self.res = xrc.XmlResource(resource_path("rpaviewer.xrc"))
         self.frame: wx.Frame = self.res.LoadFrame(None, "MainFrame")
         self.tree: wx.TreeCtrl = xrc.XRCCTRL(self.frame, "ArcTreeCtrl")
         self.content_panel: wx.Panel = xrc.XRCCTRL(self.frame, "ContentPanel")
@@ -160,7 +173,7 @@ class MyApp(wx.App):
         path = self.tree.GetItemData(item)
         if path is None: return
         ext = Path(path).suffix
-        mime, _ = mimetypes.guess_file_type(path)
+        mime, _ = mimetypes.guess_type(path)
         mime = mime or ""
 
         self.try_clean_up()
