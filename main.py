@@ -1,10 +1,10 @@
-import io
+import mimetypes
 import os
 import re
 import sys
 import tempfile
-import mimetypes
 from contextlib import contextmanager
+from io import BytesIO, IOBase, TextIOWrapper
 from pathlib import Path
 from shutil import copyfileobj
 from typing import override
@@ -39,7 +39,7 @@ def resource_path(relative_path):
 class MyApp(wx.App):
     @override
     def OnInit(self):
-        self.arcfile: io.BufferedIOBase = None
+        self.arcfile: IOBase = None
         self.arc: RPAWrapper = None
         
         self.cleanup: function = None # Used to remove temporary files of previously displayed content
@@ -247,7 +247,7 @@ class MyApp(wx.App):
         elif arcpath is not None:
             with self.arc.open_ctx(arcpath) as f:
                 # assume UTF8
-                textctrl.SetText(io.TextIOWrapper(f, encoding="utf-8").read())
+                textctrl.SetText(TextIOWrapper(f, encoding="utf-8").read())
         elif text is not None:
             textctrl.SetText(text)
         else: raise ValueError("This should never happen")
@@ -261,29 +261,32 @@ class MyApp(wx.App):
 
 
 class RPAWrapper:
-    def __init__(self, base: io.BufferedReader, ext: str):
-        self.reader = base
+    def __init__(self, rpa_file: IOBase, ext: str = ".rpa"):
+        self.reader = rpa_file
 
         # find correct RPA handler and read index
         archive_handler = None
         peek_len, magic_map = rpa.archive_handlers.spec(ext)
-        peek = base.peek(peek_len)
+        peek = rpa_file.peek(peek_len)
         for (magic, handler) in magic_map:
             if peek[:len(magic)] == magic:
                 archive_handler = handler
                 break
         if archive_handler is None: raise ValueError("Unknown RPA archive type")
-        if archive_handler is not rpa.RPAv3ArchiveHandler: raise NotImplementedError("Only RPAv3 archives are supported for now")
-        else: self.index: dict = archive_handler.read_index(base)
+        if archive_handler is rpa.RPAv1ArchiveHandler: raise NotImplementedError("RPAv1 archives are unsupported for now")
+        else: self.index: dict = archive_handler.read_index(rpa_file)
 
 
     def open(self, path: str):
         if path not in self.index:
             raise KeyError("No such key in archive index.")
         
-        offset, length, _ = self.index[path][0]
+        # RPAv3(?) can contain a bytes-value as a third field
+        # (which is empty by default... see Ren'Py archiver.rpy)
+        # discard that for now
+        offset, length = self.index[path][0][:2]
         self.reader.seek(offset)
-        return io.BytesIO(self.reader.read(length))
+        return BytesIO(self.reader.read(length))
     
     @contextmanager
     def open_ctx(self, path: str):
@@ -291,9 +294,12 @@ class RPAWrapper:
             raise KeyError("No such key in archive index.")
         
         try:
-            offset, length, _ = self.index[path][0]
+            # RPAv3(?) can contain a bytes-value as a third field
+            # (which is empty by default... see Ren'Py archiver.rpy)
+            # discard that for now
+            offset, length = self.index[path][0][:2]
             self.reader.seek(offset)
-            buf = io.BytesIO(self.reader.read(length))
+            buf = BytesIO(self.reader.read(length))
             yield buf
         finally:
             buf.close()

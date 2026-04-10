@@ -1,4 +1,4 @@
-# taken from Ren'Py loader.py
+# largely taken from Ren'Py loader.py
 
 # Copyright 2004-2026 Tom Rothamel <pytom@bishoujo.us>
 #
@@ -22,7 +22,9 @@
 # WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 import zlib
+from io import IOBase
 from pickle import loads
+
 
 class ArchiveHandlers:
     def __init__(self):
@@ -50,8 +52,17 @@ class ArchiveHandlers:
 # A list containing archive handlers.
 archive_handlers = ArchiveHandlers()
 
+class BaseArchiveHandler:
+    @staticmethod
+    def get_supported_extensions() -> list[str]: ...
 
-class RPAv3ArchiveHandler(object):
+    @staticmethod
+    def get_supported_headers() -> list[bytes]: ...
+
+    @staticmethod
+    def read_index(infile: IOBase): ...
+
+class RPAv3ArchiveHandler(BaseArchiveHandler):
     """
     Archive handler handling RPAv3 archives.
     """
@@ -91,13 +102,16 @@ class RPAv3ArchiveHandler(object):
             else:
                 index[k] = [(offset ^ key, dlen ^ key, start_to_bytes(start)) for offset, dlen, start in index[k]]
 
+        # dict[path -> list[tuple[offset,length]]]
+        # or
+        # dict[path -> list[tuple[offset,length,b""]]]
         return index
 
 
 archive_handlers.append(RPAv3ArchiveHandler)
 
 
-class RPAv2ArchiveHandler(object):
+class RPAv2ArchiveHandler(BaseArchiveHandler):
     """
     Archive handler handling RPAv2 archives.
     """
@@ -119,13 +133,14 @@ class RPAv2ArchiveHandler(object):
         infile.seek(offset)
         index = loads(zlib.decompress(infile.read()))
 
+        # dict[path -> list[tuple[offset,length]]]
         return index
 
 
 archive_handlers.append(RPAv2ArchiveHandler)
 
 
-class RPAv1ArchiveHandler(object):
+class RPAv1ArchiveHandler(BaseArchiveHandler):
     """
     Archive handler handling RPAv1 archives.
     """
